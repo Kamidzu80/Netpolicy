@@ -5,7 +5,8 @@ from app.rules.vlan import check_vlan
 
 
 def etalon(device_id="SW-1", vlan_allowed=(10, 20), acl_must_have_deny=True, qos_voice_min_priority=5):
-    return {device_id: EtalonPolicy(device_id, list(vlan_allowed), acl_must_have_deny, qos_voice_min_priority)}
+    policy = EtalonPolicy(device_id, list(vlan_allowed), acl_must_have_deny, qos_voice_min_priority)
+    return {device_id: policy}
 
 
 def test_vlan_outside_etalon_is_flagged():
@@ -22,7 +23,8 @@ def test_vlan_inside_etalon_passes():
 
 
 def test_acl_permit_any_any_is_flagged():
-    cfg = [DeviceConfig("SW-1", "Gi0/1", vlan=10, acl_lines=["permit tcp any any eq 443", "permit ip any any"])]
+    acl_lines = ["permit tcp any any eq 443", "permit ip any any"]
+    cfg = [DeviceConfig("SW-1", "Gi0/1", vlan=10, acl_lines=acl_lines)]
     findings = check_acl(cfg, etalon())
     assert any("permit ip any any" in f.description for f in findings)
 

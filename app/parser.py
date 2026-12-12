@@ -84,7 +84,9 @@ def _to_int(value, field_name: str, row: dict) -> int | None:
     try:
         return int(value)
     except (TypeError, ValueError) as exc:
-        raise ParseError(f"поле '{field_name}' должно быть числом, получено {value!r} в строке {row}") from exc
+        raise ParseError(
+            f"поле '{field_name}' должно быть числом, получено {value!r} в строке {row}"
+        ) from exc
 
 
 def load_oborudovanie(path: Path) -> list[Device]:
@@ -107,12 +109,15 @@ def load_etalon(path: Path) -> list[EtalonPolicy]:
         vlan_raw = str(row.get("vlan_allowed", "") or "")
         vlan_allowed = [int(v) for v in vlan_raw.split(";") if v.strip()]
         acl_flag = str(row.get("acl_must_have_deny", "")).strip().lower() in ("yes", "да", "1", "true")
+        min_priority = _to_int(
+            row.get("qos_voice_min_priority"), "qos_voice_min_priority", row
+        )
         policies.append(
             EtalonPolicy(
                 device_id=str(row.get("device_id", "")).strip(),
                 vlan_allowed=vlan_allowed,
                 acl_must_have_deny=acl_flag,
-                qos_voice_min_priority=_to_int(row.get("qos_voice_min_priority"), "qos_voice_min_priority", row) or 0,
+                qos_voice_min_priority=min_priority or 0,
             )
         )
     return policies

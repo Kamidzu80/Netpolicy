@@ -47,7 +47,9 @@ def validate_devices(devices: list[Device]) -> list[FormatIssue]:
             issues.append(FormatIssue("", "device_id", f"у устройства {d.hostname!r} не указан device_id"))
             continue
         if d.device_id in seen_ids:
-            issues.append(FormatIssue(d.device_id, "device_id", "device_id повторяется в справочнике оборудования"))
+            issues.append(
+                FormatIssue(d.device_id, "device_id", "device_id повторяется в справочнике оборудования")
+            )
         seen_ids.add(d.device_id)
     return issues
 
@@ -56,7 +58,11 @@ def validate_configs(configs: list[DeviceConfig]) -> list[FormatIssue]:
     issues = []
     for c in configs:
         if not c.device_id:
-            issues.append(FormatIssue("", "device_id", f"у строки конфигурации интерфейса {c.interface!r} не указан device_id"))
+            issues.append(
+                FormatIssue(
+                    "", "device_id", f"у строки конфигурации интерфейса {c.interface!r} не указан device_id"
+                )
+            )
             continue
         vlan_issue = validate_vlan_range(c.vlan, c.device_id, c.interface)
         if vlan_issue:
