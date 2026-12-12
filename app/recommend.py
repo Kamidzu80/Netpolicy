@@ -15,6 +15,7 @@ from app.rules.vlan import Finding
 
 REPORT_COLUMNS = ["device_id", "hostname", "check_type", "severity", "description", "recommendation"]
 
+# Чем выше число, тем серьёзнее; используется и для сортировки отчёта.
 SEVERITY_ORDER = {"высокая": 3, "средняя": 2, "низкая": 1}
 
 RECOMMENDATIONS = {
