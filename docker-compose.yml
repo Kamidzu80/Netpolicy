@@ -1,0 +1,6 @@
+services:
+  app:
+    build: .
+    volumes:
+      - ./exchange:/srv/exchange
+    command: ["python", "-m", "app.main", "check"]
