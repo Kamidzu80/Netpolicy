@@ -96,3 +96,5 @@ def write_changes_report(changes: list[ConfigChange], path: Path) -> None:
         sheet.append([c.device_id, c.interface, c.change_type, c.old_value, c.new_value])
     path.parent.mkdir(parents=True, exist_ok=True)
     wb.save(path)
+
+
