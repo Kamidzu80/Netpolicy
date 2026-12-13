@@ -55,6 +55,7 @@ def test_no_changes_when_configs_identical():
         )
     ]
     changes = compare_configs(cfg, cfg)
+    
     assert changes == []
 
 
