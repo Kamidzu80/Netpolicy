@@ -1,19 +1,23 @@
-"""Точка входа: команды `check` и `report`.
+"""Точка входа: команды `check`, `report` и `diff`.
 
 Все пути — внутри папки exchange/, через которую идёт обмен с 1С:
-  exchange/oborudovanie.xlsx     <- 1С
-  exchange/etalon_politik.xlsx   <- 1С
-  exchange/konfiguratsii.xlsx    <- 1С
-  exchange/nesootvetstviya.xlsx  -> 1С (пишет check)
+  exchange/oborudovanie.xlsx          <- 1С
+  exchange/etalon_politik.xlsx        <- 1С
+  exchange/konfiguratsii.xlsx         <- 1С
+  exchange/nesootvetstviya.xlsx       -> 1С (пишет check: факт vs эталон)
+  exchange/konfiguratsii_previous.xlsx   снимок конфигурации с прошлого check
+  exchange/izmeneniya_konfiguratsii.xlsx пишет check: факт vs факт (что изменилось)
 """
 from __future__ import annotations
 
 import argparse
+import shutil
 import sys
 from pathlib import Path
 
 from openpyxl import load_workbook
 
+from app.compare import compare_configs, write_changes_report
 from app.parser import ParseError, load_etalon, load_konfiguratsii, load_oborudovanie
 from app.recommend import build_recommendations, write_report
 from app.rules.acl import check_acl
@@ -26,6 +30,8 @@ OBORUDOVANIE = EXCHANGE_DIR / "oborudovanie.xlsx"
 ETALON = EXCHANGE_DIR / "etalon_politik.xlsx"
 KONFIGURATSII = EXCHANGE_DIR / "konfiguratsii.xlsx"
 REPORT = EXCHANGE_DIR / "nesootvetstviya.xlsx"
+KONFIGURATSII_PREVIOUS = EXCHANGE_DIR / "konfiguratsii_previous.xlsx"
+CHANGES_REPORT = EXCHANGE_DIR / "izmeneniya_konfiguratsii.xlsx"
 
 
 def run_check() -> int:
@@ -55,8 +61,40 @@ def run_check() -> int:
 
     recommendations = build_recommendations(findings, hostnames)
     write_report(recommendations, REPORT)
-
     print(f"Готово: {len(recommendations)} несоответствий записано в {REPORT}")
+
+    # Факт vs факт: что изменилось в конфигурации по сравнению с прошлым check.
+    if KONFIGURATSII_PREVIOUS.exists():
+        try:
+            previous_configs = load_konfiguratsii(KONFIGURATSII_PREVIOUS)
+        except ParseError as exc:
+            print(f"Не удалось прочитать снимок прошлой конфигурации: {exc}", file=sys.stderr)
+            previous_configs = []
+        changes = compare_configs(previous_configs, configs)
+        write_changes_report(changes, CHANGES_REPORT)
+        print(f"Изменений конфигурации с прошлой проверки: {len(changes)} записано в {CHANGES_REPORT}")
+    else:
+        print("Снимка прошлой конфигурации ещё нет — сравнение факт-vs-факт появится со следующего check.")
+
+    shutil.copyfile(KONFIGURATSII, KONFIGURATSII_PREVIOUS)
+    return 0
+
+
+def run_diff(old_path: Path, new_path: Path, out_path: Path) -> int:
+    """Сравнивает два произвольных файла конфигурации, не обязательно
+    "предыдущий/текущий" — для демонстрации конкретных сценариев изменений."""
+    try:
+        old_configs = load_konfiguratsii(old_path)
+        new_configs = load_konfiguratsii(new_path)
+    except ParseError as exc:
+        print(f"Ошибка чтения файлов конфигурации: {exc}", file=sys.stderr)
+        return 1
+
+    changes = compare_configs(old_configs, new_configs)
+    write_changes_report(changes, out_path)
+    print(f"Найдено изменений: {len(changes)}, записано в {out_path}")
+    for c in changes:
+        print(f"  [{c.device_id}] {c.interface}: {c.change_type}: {c.old_value!r} -> {c.new_value!r}")
     return 0
 
 
@@ -93,11 +131,22 @@ def main(argv: list[str] | None = None) -> int:
     sub.add_parser("check", help="прочитать файлы из exchange/ и записать отчёт о несоответствиях")
     sub.add_parser("report", help="показать сводку по уже записанному отчёту")
 
+    diff_parser = sub.add_parser(
+        "diff", help="сравнить две конфигурации (факт vs факт) и показать, что изменилось"
+    )
+    diff_parser.add_argument("old", type=Path, help="файл конфигурации 'было'")
+    diff_parser.add_argument("new", type=Path, help="файл конфигурации 'стало'")
+    diff_parser.add_argument(
+        "--out", type=Path, default=CHANGES_REPORT, help="куда записать отчёт об изменениях (xlsx)"
+    )
+
     args = parser.parse_args(argv)
     if args.command == "check":
         return run_check()
     if args.command == "report":
         return run_report()
+    if args.command == "diff":
+        return run_diff(args.old, args.new, args.out)
     parser.print_help()
     return 1
 

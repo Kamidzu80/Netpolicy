@@ -5,3 +5,5 @@ __pycache__/
 .env
 exchange/*.xlsx
 !exchange/.gitkeep
+exchange/konfiguratsii_previous.xlsx
+exchange/izmeneniya_konfiguratsii.xlsx
