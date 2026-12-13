@@ -33,7 +33,7 @@
 			<ExtendedTooltip name="КлассQoSРасширеннаяПодсказка" id="18"/>
 		</InputField>
 		<InputField name="Реквизит1" id="19">
-			<DataPath>Объект.Реквизит1</DataPath>
+			<DataPath>1/0:1ec867fd-87bb-45d0-a607-83bcc78b6efa</DataPath>
 			<EditMode>EnterOnInput</EditMode>
 			<ExtendedEditMultipleValues>true</ExtendedEditMultipleValues>
 			<ContextMenu name="Реквизит1КонтекстноеМеню" id="20"/>

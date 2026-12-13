@@ -15,10 +15,9 @@
 			<Metadata name="Catalog.СетевоеОборудование.Attribute.IPАдрес" id="afd88ad4-e355-4a41-adae-6bf2170c6c52"/>
 			<Metadata name="Catalog.СетевоеОборудование.Attribute.Роль" id="d569d769-c1df-4fcb-a952-b98612bc57bf"/>
 		</Metadata>
-		<Metadata name="Catalog.ЭталонПолитик" id="201aa7f6-a3c6-47b3-8358-d2a73421421a" configVersion="e7ae119d22af2c4cb46f4efa1b22668b00000000">
+		<Metadata name="Catalog.ЭталонПолитик" id="201aa7f6-a3c6-47b3-8358-d2a73421421a" configVersion="41d6d2fe8505924c89d7457fe5169fbb00000000">
 			<Metadata name="Catalog.ЭталонПолитик.Attribute.Оборудование" id="0b9bbdf6-4c02-4e7a-a818-893038c02198"/>
 			<Metadata name="Catalog.ЭталонПолитик.Attribute.Интерфейс" id="135321b5-7301-4959-99ee-d524e6989c38"/>
-			<Metadata name="Catalog.ЭталонПолитик.Attribute.Реквизит1" id="1ec867fd-87bb-45d0-a607-83bcc78b6efa"/>
 			<Metadata name="Catalog.ЭталонПолитик.Attribute.ACLПравила" id="4d341fb0-df3a-4bcb-bffe-11934a27463f"/>
 			<Metadata name="Catalog.ЭталонПолитик.Attribute.КлассQoS" id="abb47ae4-97fd-439b-9218-42544397bc7d"/>
 			<Metadata name="Catalog.ЭталонПолитик.Attribute.VLAN" id="f3617d7a-3a3c-4ead-a140-723a7fb15c51"/>
