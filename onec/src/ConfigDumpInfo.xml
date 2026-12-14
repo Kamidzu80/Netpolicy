@@ -25,21 +25,30 @@
 		</Metadata>
 		<Metadata name="Catalog.ЭталонПолитик.Form.ФормаЭлемента" id="2897fce2-b222-4f32-8418-80b76fa16277" configVersion="19bab8832029db49b5df74952e745fc800000000"/>
 		<Metadata name="Catalog.ЭталонПолитик.Form.ФормаЭлемента.Form" id="2897fce2-b222-4f32-8418-80b76fa16277.0" configVersion="6f77daa6eb7a2642bd47f55c935aaa2400000000"/>
-		<Metadata name="CommonModule.ОбменNetpolicy" id="99c926ee-3705-4223-8c74-22e0790e5a3e" configVersion="3df3cdc6eebb6041a1e29ef5f46ed82200000000"/>
-		<Metadata name="CommonModule.ОбменNetpolicy.Module" id="99c926ee-3705-4223-8c74-22e0790e5a3e.0" configVersion="31aba41dfc8ea74f99dd4d0aab3a5ad800000000"/>
+		<Metadata name="CommonModule.ОбменNetpolicy" id="99c926ee-3705-4223-8c74-22e0790e5a3e" configVersion="2a813ede88d2b342b116fe6f1d772d7b00000000"/>
+		<Metadata name="CommonModule.ОбменNetpolicy.Module" id="99c926ee-3705-4223-8c74-22e0790e5a3e.0" configVersion="8cb813029b489f43b400784c1701773500000000"/>
 		<Metadata name="CommonModule.ОбменNetpolicyНаСервере" id="08eea89a-f580-4a63-9fbb-2c5394d960ea" configVersion="8a108050dace5a45ae000f77706e0bc000000000"/>
 		<Metadata name="CommonModule.ОбменNetpolicyНаСервере.Module" id="08eea89a-f580-4a63-9fbb-2c5394d960ea.0" configVersion="4ab71f937ff8934da15404b6092f4ab700000000"/>
 		<Metadata name="Configuration.Конфигурация" id="71d6cdc8-42c5-4a8b-b424-dad2f2e8ec50" configVersion="c54e342cd4de424b94730592a2e6f32900000000"/>
 		<Metadata name="DataProcessor.ОбменНетполиси" id="276f5894-dabb-49e1-9dd7-c3978713fe9d" configVersion="954ba57b2b7314458af03e827d1b293100000000"/>
-		<Metadata name="DataProcessor.ОбменНетполиси.Form.Форма" id="ee69254c-1efc-4a2d-9076-979ddc6f6b63" configVersion="4ac44b50713fae46aadea9df14582ef200000000"/>
-		<Metadata name="DataProcessor.ОбменНетполиси.Form.Форма.Form" id="ee69254c-1efc-4a2d-9076-979ddc6f6b63.0" configVersion="eadfea130315464aaaef67c965a5a4dc00000000"/>
-		<Metadata name="Document.НесоответствияПолитик" id="17efdbb7-ce25-4fbf-b02e-d73d782f30c4" configVersion="ba791c73f4a0bf4dae3eb9a51c93e1fc00000000">
+		<Metadata name="DataProcessor.ОбменНетполиси.Form.Форма" id="ee69254c-1efc-4a2d-9076-979ddc6f6b63" configVersion="33cb9db292eb2646bc70f12ac8f06fb400000000"/>
+		<Metadata name="DataProcessor.ОбменНетполиси.Form.Форма.Form" id="ee69254c-1efc-4a2d-9076-979ddc6f6b63.0" configVersion="a5e7f9a41664114c9f2d378aca64e38700000000"/>
+		<Metadata name="Document.НесоответствияПолитик" id="17efdbb7-ce25-4fbf-b02e-d73d782f30c4" configVersion="89416635351ede4dab420cbaf29836a800000000">
 			<Metadata name="Document.НесоответствияПолитик.Attribute.Рекомендация" id="3b3a19ba-98b4-4790-874a-f3f0f0a6cdc8"/>
+			<Metadata name="Document.НесоответствияПолитик.TabularSection.Строки.Attribute.ТипПравила" id="479cda65-15c0-4c36-a62b-9480bf1a65ea"/>
 			<Metadata name="Document.НесоответствияПолитик.Attribute.ТипПроверки" id="4a4d5a0a-0b26-445e-8696-debc7e586332"/>
+			<Metadata name="Document.НесоответствияПолитик.TabularSection.Строки.Attribute.Интерфейс" id="55ad7517-d6a0-4ef4-9669-4b765b2e5587"/>
+			<Metadata name="Document.НесоответствияПолитик.TabularSection.Строки" id="57df92e4-152f-4c9e-b806-005027a17f46"/>
 			<Metadata name="Document.НесоответствияПолитик.Attribute.Серьезность" id="5ce21c85-bccd-4722-8f1a-066acbf5ca85"/>
 			<Metadata name="Document.НесоответствияПолитик.Attribute.Описание" id="7547deb7-b92e-4948-877b-bcbb2c85cb4f"/>
+			<Metadata name="Document.НесоответствияПолитик.TabularSection.Строки.Attribute.Рекомендация" id="75b0cefa-4d8b-4428-a64b-7e4ab93ee03f"/>
 			<Metadata name="Document.НесоответствияПолитик.Attribute.Оборудование" id="8f674191-25d8-4c7a-8e20-2ed23be70b98"/>
+			<Metadata name="Document.НесоответствияПолитик.TabularSection.Строки.Attribute.Серьезность" id="a05ddd45-9c6e-4bb7-bef1-fca6e73356ab"/>
+			<Metadata name="Document.НесоответствияПолитик.TabularSection.Строки.Attribute.Описание" id="cc0b4534-489d-4cc0-9518-1ea96b3e9a2d"/>
+			<Metadata name="Document.НесоответствияПолитик.Attribute.ДатаПроверки" id="fa6c199f-03df-4b4f-a4c0-621be29c353c"/>
 		</Metadata>
+		<Metadata name="Document.НесоответствияПолитик.Form.ФормаДокумента" id="b2b0fa3d-afba-48eb-accb-c0f67ba78733" configVersion="77ffa31c1cb1864099f033be87eb34fe00000000"/>
+		<Metadata name="Document.НесоответствияПолитик.Form.ФормаДокумента.Form" id="b2b0fa3d-afba-48eb-accb-c0f67ba78733.0" configVersion="041b3b12e1138144b10c975eff9fa79c00000000"/>
 		<Metadata name="Language.Русский" id="be379d90-7cbc-43c6-a8aa-9390643bcb08" configVersion="57c2b721e6346d45ad3b90505301d73400000000"/>
 	</ConfigVersions>
 </ConfigDumpInfo>
