@@ -7,4 +7,5 @@ RUN pip install --no-cache-dir -r requirements.txt
 COPY app/ app/
 COPY tests/ tests/
 
-CMD ["python", "-m", "app.main", "check"]
+ENTRYPOINT ["python", "-m", "app.main"]
+CMD ["check"]
