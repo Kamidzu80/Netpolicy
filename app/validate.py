@@ -4,7 +4,9 @@
 сами данные в принципе корректны: VLAN — число в допустимом диапазоне,
 у устройства есть идентификатор и т.д. Любая такая ошибка означает, что
 строку нельзя дальше проверять по правилам, и выводится отдельно от находок
-rules как "ошибка формата".
+rules как "ошибка формата". Эталон и факт имеют одинаковую построчную
+структуру (app.parser.EtalonPolicy — это app.parser.DeviceConfig), поэтому
+проверяются одной и той же функцией validate_configs.
 """
 from __future__ import annotations
 
@@ -64,6 +66,9 @@ def validate_configs(configs: list[DeviceConfig]) -> list[FormatIssue]:
                 )
             )
             continue
+        if not c.interface:
+            issues.append(FormatIssue(c.device_id, "interface", "не указан интерфейс"))
+            continue
         vlan_issue = validate_vlan_range(c.vlan, c.device_id, c.interface)
         if vlan_issue:
             issues.append(vlan_issue)
@@ -73,15 +78,8 @@ def validate_configs(configs: list[DeviceConfig]) -> list[FormatIssue]:
 
 
 def validate_etalon(policies: list[EtalonPolicy]) -> list[FormatIssue]:
-    issues = []
-    for p in policies:
-        if not p.device_id:
-            issues.append(FormatIssue("", "device_id", "в эталоне политик есть строка без device_id"))
-            continue
-        bad_vlans = [v for v in p.vlan_allowed if v < VLAN_MIN or v > VLAN_MAX]
-        for v in bad_vlans:
-            issues.append(FormatIssue(p.device_id, "vlan_allowed", f"эталон содержит недопустимый VLAN {v}"))
-    return issues
+    """Эталон хранится в том же формате, что и факт — проверяется так же."""
+    return validate_configs(policies)
 
 
 def validate_all(

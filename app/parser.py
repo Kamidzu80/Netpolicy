@@ -1,19 +1,19 @@
 """Чтение входных файлов обмена с 1С (Excel) в простые структуры Python.
 
-Схема входных файлов (ячейки первой строки — заголовки):
+Схема входных файлов (ячейки первой строки — заголовки). Эталонная политика
+и фактическая конфигурация используют ОДИНАКОВЫЙ построчный формат — одна
+строка на интерфейс устройства — именно в этом виде 1С их и выгружает:
 
 oborudovanie.xlsx
     device_id | hostname | ip | role
 
 etalon_politik.xlsx
-    device_id | vlan_allowed | acl_must_have_deny | qos_voice_min_priority
-    vlan_allowed задаётся как список VLAN через ";", например "10;20;30"
-    acl_must_have_deny — "yes"/"no"
-    qos_voice_min_priority — целое число (минимальный приоритет для голосового трафика)
+    device_id | interface | vlan | qos_class | qos_priority | acl_lines
 
 konfiguratsii.xlsx
-    device_id | interface | vlan | acl_lines | qos_class | qos_priority
-    acl_lines — строки ACL, разделённые "|", в порядке применения
+    device_id | interface | vlan | qos_class | qos_priority | acl_lines
+
+acl_lines — строки ACL, разделённые "|", в порядке применения.
 """
 from __future__ import annotations
 
@@ -24,7 +24,7 @@ from openpyxl import load_workbook
 
 
 class ParseError(Exception):
-    """Файл обмена повреждён или не читается как таблица."""
+    """Файл обмена повреждён, не читается как таблица или не хватает колонок."""
 
 
 @dataclass
@@ -33,14 +33,6 @@ class Device:
     hostname: str
     ip: str
     role: str
-
-
-@dataclass
-class EtalonPolicy:
-    device_id: str
-    vlan_allowed: list[int]
-    acl_must_have_deny: bool
-    qos_voice_min_priority: int
 
 
 @dataclass
@@ -53,7 +45,18 @@ class DeviceConfig:
     qos_priority: int | None = None
 
 
-def _read_rows(path: Path) -> list[dict]:
+# Эталонная политика хранится в том же построчном формате, что и факт —
+# это ровно то, что выгружает 1С для обоих справочников.
+EtalonPolicy = DeviceConfig
+
+REQUIRED_COLUMNS = {
+    "oborudovanie.xlsx": ("device_id", "hostname", "ip", "role"),
+    "etalon_politik.xlsx": ("device_id", "interface", "vlan", "qos_class", "qos_priority", "acl_lines"),
+    "konfiguratsii.xlsx": ("device_id", "interface", "vlan", "qos_class", "qos_priority", "acl_lines"),
+}
+
+
+def _read_rows(path: Path, required_columns: tuple[str, ...] = ()) -> list[dict]:
     """Читает первый лист книги Excel как список словарей (ключи — заголовки)."""
     if not path.exists():
         raise ParseError(f"файл не найден: {path}")
@@ -67,7 +70,11 @@ def _read_rows(path: Path) -> list[dict]:
     try:
         header = [str(h).strip() if h is not None else "" for h in next(rows)]
     except StopIteration:
-        return []
+        header = []
+
+    missing = [c for c in required_columns if c not in header]
+    if missing:
+        raise ParseError(f"в файле {path.name} отсутствуют обязательные колонки: {', '.join(missing)}")
 
     result = []
     for raw in rows:
@@ -91,7 +98,7 @@ def _to_int(value, field_name: str, row: dict) -> int | None:
 
 def load_oborudovanie(path: Path) -> list[Device]:
     devices = []
-    for row in _read_rows(path):
+    for row in _read_rows(path, REQUIRED_COLUMNS["oborudovanie.xlsx"]):
         devices.append(
             Device(
                 device_id=str(row.get("device_id", "")).strip(),
@@ -103,29 +110,9 @@ def load_oborudovanie(path: Path) -> list[Device]:
     return devices
 
 
-def load_etalon(path: Path) -> list[EtalonPolicy]:
-    policies = []
-    for row in _read_rows(path):
-        vlan_raw = str(row.get("vlan_allowed", "") or "")
-        vlan_allowed = [int(v) for v in vlan_raw.split(";") if v.strip()]
-        acl_flag = str(row.get("acl_must_have_deny", "")).strip().lower() in ("yes", "да", "1", "true")
-        min_priority = _to_int(
-            row.get("qos_voice_min_priority"), "qos_voice_min_priority", row
-        )
-        policies.append(
-            EtalonPolicy(
-                device_id=str(row.get("device_id", "")).strip(),
-                vlan_allowed=vlan_allowed,
-                acl_must_have_deny=acl_flag,
-                qos_voice_min_priority=min_priority or 0,
-            )
-        )
-    return policies
-
-
-def load_konfiguratsii(path: Path) -> list[DeviceConfig]:
+def _load_device_configs(path: Path, filename_for_columns: str) -> list[DeviceConfig]:
     configs = []
-    for row in _read_rows(path):
+    for row in _read_rows(path, REQUIRED_COLUMNS[filename_for_columns]):
         acl_raw = str(row.get("acl_lines", "") or "")
         acl_lines = [line.strip() for line in acl_raw.split("|") if line.strip()]
         configs.append(
@@ -139,3 +126,11 @@ def load_konfiguratsii(path: Path) -> list[DeviceConfig]:
             )
         )
     return configs
+
+
+def load_etalon(path: Path) -> list[EtalonPolicy]:
+    return _load_device_configs(path, "etalon_politik.xlsx")
+
+
+def load_konfiguratsii(path: Path) -> list[DeviceConfig]:
+    return _load_device_configs(path, "konfiguratsii.xlsx")

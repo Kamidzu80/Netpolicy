@@ -13,18 +13,27 @@ from openpyxl import Workbook
 
 from app.rules.vlan import Finding
 
-REPORT_COLUMNS = ["device_id", "hostname", "check_type", "severity", "description", "recommendation"]
+REPORT_COLUMNS = [
+    "device_id",
+    "hostname",
+    "interface",
+    "check_type",
+    "severity",
+    "description",
+    "recommendation",
+]
 
 # Чем выше число, тем серьёзнее; используется и для сортировки отчёта.
 SEVERITY_ORDER = {"высокая": 3, "средняя": 2, "низкая": 1}
 
 RECOMMENDATIONS = {
     "VLAN": (
-        "Переключите интерфейс на один из разрешённых VLAN "
+        "Переключите интерфейс на VLAN, заданный эталоном, "
         "или согласуйте изменение эталона с сетевым инженером."
     ),
-    "ACL": "Добавьте явный запрещающий список в конец ACL и уберите избыточное 'permit ip any any'.",
-    "QoS": "Повысьте приоритет класса voice на интерфейсе до требуемого эталоном значения.",
+    "ACL": "Приведите порядок правил ACL в соответствие с эталоном: уберите избыточное "
+    "'permit ip any any' и уберите мёртвые правила после 'deny ip any any'.",
+    "QoS": "Задайте и повысьте приоритет класса voice на интерфейсе до требуемого эталоном значения.",
 }
 
 
@@ -32,6 +41,7 @@ RECOMMENDATIONS = {
 class Recommendation:
     device_id: str
     hostname: str
+    interface: str
     check_type: str
     severity: str
     description: str
@@ -39,11 +49,21 @@ class Recommendation:
 
 
 def _severity_for(check_type: str, description: str) -> str:
-    """Простое правило серьёзности: ACL с разрешением всего трафика — высокая,
-    остальные ACL/VLAN — средняя, QoS — низкая (деградация качества, не угроза)."""
-    if check_type == "ACL" and "permit ip any any" in description:
-        return "высокая"
-    if check_type in ("VLAN", "ACL"):
+    """Серьёзность по типу правила и характеру находки:
+    - ACL, разрешающее весь трафик в обход эталона — высокая;
+    - мёртвые правила после deny ip any any — низкая (не угроза, а "мусор");
+    - отсутствие приоритета QoS для voice — средняя, заниженный приоритет — низкая;
+    - несовпадение VLAN с эталоном — средняя.
+    """
+    if check_type == "ACL":
+        if "разрешает весь трафик" in description:
+            return "высокая"
+        if "никогда не применяются" in description:
+            return "низкая"
+        return "средняя"
+    if check_type == "QoS":
+        return "средняя" if "не имеет приоритета" in description else "низкая"
+    if check_type == "VLAN":
         return "средняя"
     return "низкая"
 
@@ -55,6 +75,7 @@ def build_recommendations(findings: list[Finding], hostnames: dict[str, str]) ->
             Recommendation(
                 device_id=f.device_id,
                 hostname=hostnames.get(f.device_id, ""),
+                interface=f.interface,
                 check_type=f.check_type,
                 severity=_severity_for(f.check_type, f.description),
                 description=f.description,
@@ -71,6 +92,8 @@ def write_report(recommendations: list[Recommendation], path: Path) -> None:
     sheet.title = "Несоответствия"
     sheet.append(REPORT_COLUMNS)
     for r in recommendations:
-        sheet.append([r.device_id, r.hostname, r.check_type, r.severity, r.description, r.recommendation])
+        sheet.append(
+            [r.device_id, r.hostname, r.interface, r.check_type, r.severity, r.description, r.recommendation]
+        )
     path.parent.mkdir(parents=True, exist_ok=True)
     wb.save(path)

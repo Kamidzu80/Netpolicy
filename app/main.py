@@ -1,19 +1,23 @@
-"""Точка входа: команды `check` и `report`.
+"""Точка входа: команды `check`, `report`, `diff`.
 
 Все пути — внутри папки exchange/, через которую идёт обмен с 1С:
-  exchange/oborudovanie.xlsx     <- 1С
-  exchange/etalon_politik.xlsx   <- 1С
-  exchange/konfiguratsii.xlsx    <- 1С
-  exchange/nesootvetstviya.xlsx  -> 1С (пишет check)
+  exchange/oborudovanie.xlsx           <- 1С
+  exchange/etalon_politik.xlsx         <- 1С
+  exchange/konfiguratsii.xlsx          <- 1С
+  exchange/konfiguratsii_previous.xlsx -- снимок с прошлого запуска check
+  exchange/nesootvetstviya.xlsx        -> 1С (пишет check)
+  exchange/izmeneniya_konfiguratsii.xlsx -- пишет check (если есть снимок) и diff
 """
 from __future__ import annotations
 
 import argparse
+import shutil
 import sys
 from pathlib import Path
 
 from openpyxl import load_workbook
 
+from app.compare import compare_configs, write_changes_report
 from app.parser import ParseError, load_etalon, load_konfiguratsii, load_oborudovanie
 from app.recommend import build_recommendations, write_report
 from app.rules.acl import check_acl
@@ -25,12 +29,15 @@ EXCHANGE_DIR = Path("exchange")
 OBORUDOVANIE = EXCHANGE_DIR / "oborudovanie.xlsx"
 ETALON = EXCHANGE_DIR / "etalon_politik.xlsx"
 KONFIGURATSII = EXCHANGE_DIR / "konfiguratsii.xlsx"
+KONFIGURATSII_PREVIOUS = EXCHANGE_DIR / "konfiguratsii_previous.xlsx"
 REPORT = EXCHANGE_DIR / "nesootvetstviya.xlsx"
+CHANGES_REPORT = EXCHANGE_DIR / "izmeneniya_konfiguratsii.xlsx"
 
 
 def run_check() -> int:
     """Одна проверка целиком: приём файлов от 1С -> разбор -> контроль формата
-    -> правила VLAN/ACL/QoS -> серьёзность и рекомендации -> запись отчёта."""
+    -> правила VLAN/ACL/QoS -> серьёзность и рекомендации -> запись отчёта
+    -> (если есть снимок прошлой проверки) сравнение конфигураций."""
     try:
         devices = load_oborudovanie(OBORUDOVANIE)
         etalon = load_etalon(ETALON)
@@ -45,18 +52,33 @@ def run_check() -> int:
         for issue in format_issues:
             print(f"  [{issue.device_id or '?'}] {issue.field}: {issue.message}")
 
-    etalon_by_device = {p.device_id: p for p in etalon}
     hostnames = {d.device_id: d.hostname for d in devices}
 
     findings = []
-    findings += check_vlan(configs, etalon_by_device)
-    findings += check_acl(configs, etalon_by_device)
-    findings += check_qos(configs, etalon_by_device)
+    findings += check_vlan(configs, etalon)
+    findings += check_acl(configs, etalon)
+    findings += check_qos(configs, etalon)
 
     recommendations = build_recommendations(findings, hostnames)
     write_report(recommendations, REPORT)
-
     print(f"Готово: {len(recommendations)} несоответствий записано в {REPORT}")
+
+    if KONFIGURATSII_PREVIOUS.exists():
+        try:
+            previous = load_konfiguratsii(KONFIGURATSII_PREVIOUS)
+        except ParseError as exc:
+            print(f"Ошибка чтения снимка прошлой конфигурации: {exc}", file=sys.stderr)
+            previous = None
+        if previous is not None:
+            changes = compare_configs(previous, configs)
+            write_changes_report(changes, CHANGES_REPORT)
+            print(f"Изменений по сравнению с прошлой проверкой: {len(changes)} -> {CHANGES_REPORT}")
+    else:
+        print("Снимка прошлой конфигурации ещё нет — сравнение изменений пропущено.")
+
+    KONFIGURATSII_PREVIOUS.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(KONFIGURATSII, KONFIGURATSII_PREVIOUS)
+
     return 0
 
 
@@ -87,17 +109,40 @@ def run_report() -> int:
     return 0
 
 
+def run_diff(old_path: Path, new_path: Path, out_path: Path) -> int:
+    """Сравнивает два произвольных файла конфигурации, не связанных со
+    снимком, который ведёт `check` автоматически."""
+    try:
+        old = load_konfiguratsii(old_path)
+        new = load_konfiguratsii(new_path)
+    except ParseError as exc:
+        print(f"Ошибка чтения файлов: {exc}", file=sys.stderr)
+        return 1
+
+    changes = compare_configs(old, new)
+    write_changes_report(changes, out_path)
+    print(f"Найдено изменений: {len(changes)} -> {out_path}")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="netpolicy")
     sub = parser.add_subparsers(dest="command", required=True)
     sub.add_parser("check", help="прочитать файлы из exchange/ и записать отчёт о несоответствиях")
     sub.add_parser("report", help="показать сводку по уже записанному отчёту")
 
+    diff_parser = sub.add_parser("diff", help="сравнить два произвольных файла конфигурации")
+    diff_parser.add_argument("old", type=Path)
+    diff_parser.add_argument("new", type=Path)
+    diff_parser.add_argument("--out", type=Path, default=CHANGES_REPORT)
+
     args = parser.parse_args(argv)
     if args.command == "check":
         return run_check()
     if args.command == "report":
         return run_report()
+    if args.command == "diff":
+        return run_diff(args.old, args.new, args.out)
     parser.print_help()
     return 1
 
