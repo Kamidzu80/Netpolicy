@@ -23,6 +23,7 @@ class FormatIssue:
     device_id: str
     field: str
     message: str
+    interface: str = ""
 
 
 def validate_vlan_range(value: int | None, device_id: str, interface: str) -> FormatIssue | None:
@@ -56,25 +57,53 @@ def validate_devices(devices: list[Device]) -> list[FormatIssue]:
     return issues
 
 
+def _row_format_issues(c: DeviceConfig) -> list[FormatIssue]:
+    """Проверки одной строки конфигурации/эталона. Если хоть одна найдена,
+    строка считается непригодной для проверки правилами VLAN/ACL/QoS —
+    вызывающий код обязан исключить её, а не просто сообщить о проблеме."""
+    if not c.device_id:
+        return [
+            FormatIssue(
+                "", "device_id", f"у строки конфигурации интерфейса {c.interface!r} не указан device_id"
+            )
+        ]
+    if not c.interface:
+        return [FormatIssue(c.device_id, "interface", "не указан интерфейс")]
+
+    issues = []
+    vlan_issue = validate_vlan_range(c.vlan, c.device_id, c.interface)
+    if vlan_issue:
+        vlan_issue.interface = c.interface
+        issues.append(vlan_issue)
+    if not c.acl_lines:
+        issues.append(
+            FormatIssue(c.device_id, "acl_lines", f"интерфейс {c.interface}: ACL не заданы", c.interface)
+        )
+    return issues
+
+
 def validate_configs(configs: list[DeviceConfig]) -> list[FormatIssue]:
     issues = []
     for c in configs:
-        if not c.device_id:
-            issues.append(
-                FormatIssue(
-                    "", "device_id", f"у строки конфигурации интерфейса {c.interface!r} не указан device_id"
-                )
-            )
-            continue
-        if not c.interface:
-            issues.append(FormatIssue(c.device_id, "interface", "не указан интерфейс"))
-            continue
-        vlan_issue = validate_vlan_range(c.vlan, c.device_id, c.interface)
-        if vlan_issue:
-            issues.append(vlan_issue)
-        if not c.acl_lines:
-            issues.append(FormatIssue(c.device_id, "acl_lines", f"интерфейс {c.interface}: ACL не заданы"))
+        issues += _row_format_issues(c)
     return issues
+
+
+def split_valid_configs(configs: list[DeviceConfig]) -> tuple[list[DeviceConfig], list[FormatIssue]]:
+    """Делит строки на пригодные для проверки правилами и строки с ошибками
+    формата. Именно результат этой функции (а не исходный список) нужно
+    передавать в check_vlan/check_acl/check_qos — иначе строка с ошибкой
+    формата (например, VLAN вне диапазона) всё равно попадёт в отчёт, хотя
+    сообщение об ошибке формата утверждает обратное."""
+    valid: list[DeviceConfig] = []
+    issues: list[FormatIssue] = []
+    for c in configs:
+        row_issues = _row_format_issues(c)
+        if row_issues:
+            issues += row_issues
+        else:
+            valid.append(c)
+    return valid, issues
 
 
 def validate_etalon(policies: list[EtalonPolicy]) -> list[FormatIssue]:
@@ -85,7 +114,9 @@ def validate_etalon(policies: list[EtalonPolicy]) -> list[FormatIssue]:
 def validate_all(
     devices: list[Device], etalon: list[EtalonPolicy], configs: list[DeviceConfig]
 ) -> list[FormatIssue]:
-    """Запускает все проверки формата и возвращает единый список проблем."""
+    """Запускает все проверки формата и возвращает единый список проблем
+    (используется там, где достаточно просто узнать обо всех ошибках,
+    не исключая строки из дальнейшей обработки — например, в тестах)."""
     issues: list[FormatIssue] = []
     issues += validate_devices(devices)
     issues += validate_etalon(etalon)

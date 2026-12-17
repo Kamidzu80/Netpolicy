@@ -23,7 +23,7 @@ from app.recommend import build_recommendations, write_report
 from app.rules.acl import check_acl
 from app.rules.qos import check_qos
 from app.rules.vlan import check_vlan
-from app.validate import validate_all
+from app.validate import split_valid_configs, validate_devices
 
 EXCHANGE_DIR = Path("exchange")
 OBORUDOVANIE = EXCHANGE_DIR / "oborudovanie.xlsx"
@@ -46,18 +46,23 @@ def run_check() -> int:
         print(f"Ошибка чтения файлов обмена: {exc}", file=sys.stderr)
         return 1
 
-    format_issues = validate_all(devices, etalon, configs)
+    etalon_valid, etalon_issues = split_valid_configs(etalon)
+    configs_valid, configs_issues = split_valid_configs(configs)
+    format_issues = validate_devices(devices) + etalon_issues + configs_issues
+
     if format_issues:
         print(f"Найдено ошибок формата: {len(format_issues)} — проверка правил для этих строк пропущена:")
         for issue in format_issues:
             print(f"  [{issue.device_id or '?'}] {issue.field}: {issue.message}")
 
+    # Дальше идут ТОЛЬКО строки без ошибок формата — строка с, например,
+    # VLAN вне диапазона 1-4094 в проверку правил уже не попадает.
     hostnames = {d.device_id: d.hostname for d in devices}
 
     findings = []
-    findings += check_vlan(configs, etalon)
-    findings += check_acl(configs, etalon)
-    findings += check_qos(configs, etalon)
+    findings += check_vlan(configs_valid, etalon_valid)
+    findings += check_acl(configs_valid, etalon_valid)
+    findings += check_qos(configs_valid, etalon_valid)
 
     recommendations = build_recommendations(findings, hostnames)
     write_report(recommendations, REPORT)
